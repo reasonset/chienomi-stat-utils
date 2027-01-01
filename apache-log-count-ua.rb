@@ -1,4 +1,4 @@
-#!/usr/bin/ruby
+#!/bin/env ruby
 require_relative 'apache-log-parser'
 
 log = nil

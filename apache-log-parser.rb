@@ -1,4 +1,4 @@
-#!/usr/bin/ruby
+#!/bin/env ruby
 require 'time'
 require 'optparse'
 
@@ -53,6 +53,7 @@ module Parser
     logs.reject do |i|
       /\bBot$/ =~ i.ua or
       /bot\b/i =~ i.ua or
+      /bytespider/i =~ i.ua or
       ["+http://", "+https://"].any? {|ptn| i.ua.include?(ptn) }
     end
   end
@@ -78,6 +79,33 @@ module Parser
       if !i or not (200..299).include? i.status
         puts i
       end
+    end
+  end
+
+  INJECTION = /\b(?:pg_)?sleep\s*\(\s*\d|\bwaitfor\s+delay\b/i
+
+  def self.injection? i
+    [i.resource, i.referer, i.ua].any? do |field|
+      str = field.b.tr("+", " ").gsub(/%[0-9a-f]{2}/i) do |s|
+        s[1, 2].hex.chr
+      end
+
+      INJECTION.match? str
+    end
+  end
+
+  def self.exclude_injection logs
+    banned = {}
+    logs.reject do |i|
+      result = injection? i
+      if result
+        banned[i.host] = i.time + 600
+      else
+        if banned[i.host] && banned[i.host] > i.time
+          result = true
+        end
+      end
+      result
     end
   end
 end

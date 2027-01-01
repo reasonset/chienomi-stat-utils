@@ -1,4 +1,4 @@
-#!/usr/bin/ruby
+#!/bin/env ruby
 require_relative 'apache-log-parser'
 require 'cgi'
 
@@ -32,6 +32,9 @@ log.reject! do |i|
   !i.resource.include?("/articles/") && !i.resource.include?("/archives/")
 end
 STDERR.puts "...LOGS WITHOUT NON-ARTICLE #{log.size}"
+
+log = Parser.exclude_injection log
+STDERR.puts "...LOGS WITHOUT INJECTION #{log.size}"
 
 log.each do |i|
   resource[i.resource.sub(/[?#].*/, "").sub(%r!^https?://[^/]+!, "")] += 1 if i.resource
